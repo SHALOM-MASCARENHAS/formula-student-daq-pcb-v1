@@ -7,7 +7,7 @@ Two versions of the data logger board for Team Arion's Formula Student car. Each
 | | Version 1 | Version 2 |
 |---|---|---|
 | Design date | August 2026 | October 2026 |
-| Status | Failed in the car during engine start | Built and tested, including the UART link |
+| Status | Failed in the car during engine start | Built and tested, including the UART link. Planned to run on the car this season |
 | Files | [Schematic](v1/docs/schematic.pdf) · [PCB](v1/docs/pcb-layers.pdf) · [Parts](v1/bom/daq_pcb_v1_bom.csv) | [Schematic](v2/docs/schematic.pdf) · [PCB](v2/docs/pcb-layers.pdf) · [Parts](v2/bom/daq_pcb_v2_bom.csv) |
 
 The firmware is in a separate repository: [AR26-DAQ-ITER1](https://github.com/SHALOM-MASCARENHAS/AR26-DAQ-ITER1).
