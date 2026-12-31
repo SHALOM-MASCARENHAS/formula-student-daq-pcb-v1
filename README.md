@@ -72,4 +72,7 @@ Some resistors in both parts lists have no part number, because the one in the d
 
 ## My role
 
-I did the PCB layout and wiring as part of Team Arion, Nitte Meenakshi Institute of Technology.
+- **Version 1:** a teammate designed the board under my guidance.
+- **Version 2:** I designed the schematic and laid out the PCB.
+
+Both were made as part of Team Arion, Nitte Meenakshi Institute of Technology.
