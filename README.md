@@ -1,51 +1,47 @@
-# Data Logger PCB, Version 1
+# Formula Student Data Logger PCB
 
-The first data logger board for Team Arion's Formula Student car, AR26. It connects the car's sensors to an STM32F411 and an SD card.
+Two versions of the data logger board for Team Arion's Formula Student car. Each connects the car's sensors to an STM32F411 and an SD card. Version 1 failed on the car, and version 2 is built on what we learned from it.
 
-![PCB layout, top and bottom](docs/pcb-layout.png)
+![Version 2 layout, top and bottom](v2/docs/pcb-layout.png)
 
-**Status:** built and fitted in the car. It failed while the car was being started, because the sensors were not connected with proper automotive connectors. The design is dated August 2026.
+| | Version 1 | Version 2 |
+|---|---|---|
+| Design date | August 2026 | October 2026 |
+| Status | Failed in the car during engine start | Built and tested, including the UART link |
+| Files | [Schematic](v1/docs/schematic.pdf) · [PCB](v1/docs/pcb-layers.pdf) · [Parts](v1/bom/daq_pcb_v1_bom.csv) | [Schematic](v2/docs/schematic.pdf) · [PCB](v2/docs/pcb-layers.pdf) · [Parts](v2/bom/daq_pcb_v2_bom.csv) |
 
 The firmware is in a separate repository: [AR26-DAQ-ITER1](https://github.com/SHALOM-MASCARENHAS/AR26-DAQ-ITER1).
 
-## Main lesson: connectors
+## What went wrong with version 1
 
-**What happened:** the logger stopped working when we started the car.
+The logger stopped working when we started the car. A car vibrates a lot, and the engine shakes every wire and joint. We had not connected the sensors with proper automotive connectors.
 
-**Why:** a car vibrates a lot, and the engine shakes every wire and joint. We had not connected the sensors with automotive connectors. The board itself uses unsealed 2.54 mm connectors (CN1 to CN5), which are made for wiring inside equipment.
+**The lesson:** a board that works on the bench can still fail on the car. The connectors, the cable support and the mounting matter as much as the circuit.
 
-**What I would do next time:**
+Two other things could have added to it, but we have not confirmed either:
 
-- Use sealed automotive connectors that lock, with crimped contacts.
-- Hold each cable close to the connector, so the wire does not pull on the contact.
-- Keep the 12 V supply in its own connector. On this board, 12 V sits next to 5 V on CN1.
-- Shake and tug every connection while logging, before the board goes in the car.
+- **Supply dip:** the battery voltage drops while the starter motor runs, and version 1 has no capacitor on its 12 V input.
+- **Mounting:** the 100 mm × 100 mm board is held by only two screws.
 
-### Other things that could have added to it
+## What changed in version 2
 
-These come from reading the schematic. We have not confirmed that any of them played a part.
-
-- **Supply dip:** the battery voltage drops while the starter motor runs. The board has no bulk capacitor on its 12 V input. The firmware records a brown-out reset, so the log can show whether this happened.
-- **Mounting:** the 100 mm × 100 mm board is held by only two screws, and several parts are plug-in modules.
-
-## What is on the board
-
-![Schematic](docs/schematic.png)
-
-[Schematic as PDF](docs/schematic.pdf)
-
-| Block | Parts | Job |
+| Area | Version 1 | Version 2 |
 |---|---|---|
-| Processor | STM32F411CEU6 module | Reads the sensors and writes the log |
-| Supply | MP1584EN buck module, two 5 V regulators, one 3.3 V regulator | Separate 5 V supplies for the processor and the external sensors |
-| Brake and throttle inputs | 1 kΩ and 100 nF filter, OPA2330 op-amp buffer | Smooth the signal and drive the ADC |
-| Wheel speed and RPM inputs | 18 kΩ and 6.2 kΩ divider | Bring a 12 V pulse down to about 3.1 V |
-| I2C | TCA9548A multiplexer | Lets two sensors with the same address share the bus |
-| Motion | GY-6500 module (MPU-6500) | Acceleration and rotation |
-| Storage | SD card reader | 1-bit SDIO |
-| Lamp outputs | TPL7407L driver | Seven low-side outputs |
+| Mounting | 2 screws | 4 screws, one in each corner |
+| Sensor wiring | Signals spread over five connectors | One 6-pin connector for each side of the car and one for brake, throttle and RPM |
+| 12 V input | No fuse or capacitor | Fuse and 10 µF capacitor |
+| I2C pull-ups | 18 kΩ | 4.7 kΩ |
+| IMU address | Address pin tied to the I2C data line | Address pin tied to 3.3 V, fixed at 0x69 |
+| Wheel speed inputs | Divider only | 1 kΩ pull-up to 12 V, divider and 100 pF filter |
+| RPM input | Divider only | Divider, BAT54S clamp to 3.3 V and ground, 100 pF filter |
+| Display | I2C | UART link to a separate display board |
+| Test points | 5 | 11, all labelled |
 
-## Pins used
+Version 2 also drops the coin cell, the lamp driver, and the separate connectors for the LCD and the ride height sensor.
+
+## Version 2 schematic
+
+![Version 2 schematic](v2/docs/schematic.png)
 
 | Pin | Signal | Pin | Signal |
 |---|---|---|---|
@@ -56,27 +52,23 @@ These come from reading the schematic. We have not confirmed that any of them pl
 | PB3 | Front right wheel | PB4 | SDIO D0 |
 | PA2 | Engine RPM | PA9, PA10 | UART TX, RX |
 
-The main branch of the firmware reads engine RPM on PB10 and uses a different pin order for the lamp outputs. Match the pins before using it with this board.
+**Firmware match:** the main branch of the firmware reads RPM on PB10 and expects the IMU at address 0x68. Version 2 needs PA2 and 0x69.
 
-## Changes for version 2
+## Still open for the next version
 
-- [ ] Sealed, locking automotive connectors for the supply and every sensor.
-- [ ] More mounting points, close to the connectors and heavy modules.
-- [ ] Input protection on 12 V: fuse, reverse polarity, voltage spikes and a bulk capacitor.
-- [ ] A divider on the brake and throttle inputs. The buffers run from 5 V, but the ADC reads only up to 3.3 V, so a 0.5 V to 4.5 V sensor would go past its range.
-- [ ] Check the direction of D1. As drawn, it blocks current from the throttle sensor into the filter capacitor, so the throttle reading may lag or read wrong.
-- [ ] Stronger I2C pull-ups. The parts list has 18 kΩ, which is weak for sensors on long wires.
+- [ ] **Connectors:** the JST XH connectors on version 2 are not sealed automotive parts. The main fix from version 1 still has to come from the wiring harness or a new board.
+- [ ] **12 V input:** add protection against reverse polarity and voltage spikes. The 10 µF capacitor is also too small to carry the board through a supply dip.
+- [ ] **Brake and throttle range:** the buffers run from 5 V, but the ADC reads only up to 3.3 V. A 0.5 V to 4.5 V sensor would go past its range, so these inputs need a divider.
+- [ ] **Throttle diode D1:** as drawn, it blocks current from the sensor into the filter capacitor. Check which way it is fitted, then correct the schematic.
+- [ ] **Wheel speed pull-ups R15 and R16:** each 1 kΩ resistor takes 144 mW at 12 V while the sensor output is low, which is over its 125 mW rating. 2.2 kΩ brings this down to 65 mW.
 
-## Files
+## Version 1 files
 
-| File | What it is |
-|---|---|
-| [docs/schematic.pdf](docs/schematic.pdf) | Schematic |
-| [docs/pcb-layers.pdf](docs/pcb-layers.pdf) | Top, bottom and drill layers |
-| [bom/daq_pcb_v1_bom.csv](bom/daq_pcb_v1_bom.csv) | Parts list |
+![Version 1 layout, top and bottom](v1/docs/pcb-layout.png)
 
-- The part numbers for the 18 kΩ, 6.2 kΩ and 1 kΩ resistors are left out, because the ones in the design file do not match the values.
-- R13 and R14 are on the PCB but not on this schematic.
+[Schematic as an image](v1/docs/schematic.png). R13 and R14 are on the version 1 PCB but not on its schematic.
+
+Some resistors in both parts lists have no part number, because the one in the design file does not match the value or the package.
 
 ## My role
 
